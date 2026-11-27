@@ -18,6 +18,8 @@
 
 #include <QCloseEvent>
 #include <QMenu>
+
+#include "appsettings.h"
 #include <QTimer>
 //#include "alarm.h"
 
@@ -115,6 +117,8 @@ private:
   NotificationPopup *notificationPopup();
   void notify(const QString &title, const QString &text, int kind, int msecs);
   void initSettings();
+  void fillAccountFields();
+  QString loginFieldValue() const;
   void saveSettings();
   void storePassword(const QString &password);
   void openWebClient(const QString &query);
@@ -159,6 +163,7 @@ private:
 
   QMap <QString, QString> settings;
   QSettings configs;
+  AppSettings::InstallDefaults _installDefaults;   // the server and domain set for this PC
   //QSettings *autorun;
   QMap <QString, QString> messages;
   Alarm *alarm = nullptr;

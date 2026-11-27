@@ -15,6 +15,7 @@
 #include "soaprequest.h"
 #include "authguard.h"
 #include "browsertabs.h"
+#include "version.h"
 #include <QMessageBox>
 #include <QDebug>
 
@@ -513,7 +514,7 @@ void Zebra::createTrayIcon()
 void Zebra::acceptOK()
 {
   const bool changed = (settings["URL"] != ui->lineSrv->text().trimmed()) ||
-                       (settings["Account"] != ui->lineLgn->text().trimmed()) ||
+                       (settings["Account"] != loginFieldValue()) ||
                        (settings["Password"] != ui->linePwd->text().trimmed());
   if (changed) {
     _authToken = "";
@@ -552,11 +553,29 @@ void Zebra::acceptOK()
 
 void Zebra::acceptNO()
 {
-
-  ui->lineSrv->setText(settings.value("URL", ""));
-  ui->lineLgn->setText(settings.value("Account", ""));
-  ui->linePwd->setText(settings.value("Password", ""));
+  fillAccountFields();
   _passwordEdited = false;
+}
+
+void Zebra::fillAccountFields()
+{
+  // A user who has not set the server or the login gets the defaults of this PC.
+  const QString server = settings.value("URL", "");
+  const QString login = settings.value("Account", "");
+  ui->lineSrv->setText(server.isEmpty() ? _installDefaults.server : server);
+  ui->lineLgn->setText(login.isEmpty() ? AppSettings::loginTemplate(_installDefaults.domain) : login);
+  // "@domain": the user name goes in front of it (see decorateSettingsWindow()).
+  if (!AppSettings::loginHasUserName(ui->lineLgn->text()))
+    ui->lineLgn->setCursorPosition(0);
+  ui->linePwd->setText(settings.value("Password", ""));
+}
+
+QString Zebra::loginFieldValue() const
+{
+  // "@domain" with no user name in front is not a login: it is stored as none at all,
+  // so the program does not try to sign in with it and asks for it at the next start.
+  const QString login = ui->lineLgn->text().trimmed();
+  return AppSettings::loginHasUserName(login) ? login : QString();
 }
 
 void Zebra::passwordEdited()
@@ -787,10 +806,21 @@ void Zebra::initSettings()
   settings["countmsg"] = configs.value("countmsg", "0").toString();
 
 
+  // What the administrator has set for every user of this PC (the installers write it).
+  QSettings machine(QString::fromLatin1(AppSettings::kMachineKey), QSettings::NativeFormat);
+  _installDefaults = AppSettings::readInstallDefaults(machine);
+  if (!_installDefaults.server.isEmpty() || !_installDefaults.domain.isEmpty())
+    qInfo() << "zebra: defaults of this PC: server" << _installDefaults.server << "domain" << _installDefaults.domain;
+  // A typo in a group policy shows up here rather than as a silently empty field.
+  const QString givenServer = machine.value("DefaultServer").toString().trimmed();
+  const QString givenDomain = machine.value("DefaultDomain").toString().trimmed();
+  if (!givenServer.isEmpty() && _installDefaults.server.isEmpty())
+    qWarning() << "zebra: DefaultServer of this PC is not a server name, ignored:" << givenServer;
+  if (!givenDomain.isEmpty() && _installDefaults.domain.isEmpty())
+    qWarning() << "zebra: DefaultDomain of this PC is not a mail domain, ignored:" << givenDomain;
+
   //Запоняем значениями элементы управления окна
-  ui->lineSrv->setText(settings.value("URL", ""));
-  ui->lineLgn->setText(settings.value("Account", ""));
-  ui->linePwd->setText(settings.value("Password", ""));
+  fillAccountFields();
   ui->lineBrw->setText(settings.value("Browser", ""));
   ui->rxWhite->setPlainText(settings.value("RXWhite", ""));
   ui->rxBlack->setPlainText(settings.value("RXBlack", ""));
@@ -841,7 +871,7 @@ void Zebra::storePassword(const QString &password)
 void Zebra::saveSettings()
 {
   settings["URL"] = ui->lineSrv->text().trimmed();
-  settings["Account"] = ui->lineLgn->text().trimmed();
+  settings["Account"] = loginFieldValue();
   settings["Password"] = ui->linePwd->text().trimmed();
   settings["Browser"] = ui->lineBrw->text();
   settings["RXWhite"] = ui->rxWhite->toPlainText();
@@ -1016,7 +1046,7 @@ void Zebra::replyFinished(QNetworkReply *reply)
 
 void Zebra::sendAuth()
 {
-  if (settings.value("Account").isEmpty() || settings.value("Password").isEmpty())
+  if (!AppSettings::loginHasUserName(settings.value("Account")) || settings.value("Password").isEmpty())
     return;
   if (_inFlight[AuthRequest] > 0)
     return;   // a login is already on its way
@@ -1032,7 +1062,7 @@ void Zebra::sendAuth()
   // dropped). The polling request opens one session and keeps reusing it.
   QString BodyAuth = QString("<Envelope xmlns=\"http://www.w3.org/2003/05/soap-envelope\">"
                              "<Header><context xmlns=\"urn:zimbra\">"
-                             "<userAgent name=\"Zebra Notifier\" version=\"1.0.0\"/></context>"
+                             "<userAgent name=\"Zebra Notifier\" version=\"" ZEBRA_VERSION "\"/></context>"
                              "</Header><Body><AuthRequest xmlns=\"urn:zimbraAccount\">"
                              "<account by=\"name\">%1</account>"
                              "<password>%2</password>"
@@ -1065,7 +1095,7 @@ void Zebra::sendSearch()
   QString BodySearch = QString("<Envelope xmlns=\"http://www.w3.org/2003/05/soap-envelope\">"
                                "<Header><context xmlns=\"urn:zimbra\"><authToken>%1</authToken>"
                                "%2"
-                               "<userAgent name=\"Zebra Notifier\" version=\"1.0.0\"/>"
+                               "<userAgent name=\"Zebra Notifier\" version=\"" ZEBRA_VERSION "\"/>"
                                "<change token=\"\"/>"
                                "</context></Header>"
                                "<Body><BatchRequest xmlns=\"urn:zimbra\" onerror=\"continue\">"

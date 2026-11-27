@@ -18,7 +18,8 @@ HEADERS += \
     elidedlabel.h \
     notificationpopup.h \
     appsettings.h \
-    browsertabs.h
+    browsertabs.h \
+    version.h
 
 SOURCES += \
     zebra.cpp \

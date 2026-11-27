@@ -1,30 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   MSI installer of Zebra (WiX Toolset 3.14). Built by tools\build-msi.ps1, which passes:
-    Version     - from kVersion in settingsui.cpp
+    Version     - ZEBRA_VERSION from version.h
+    ProductCode - a new GUID for every build, the same for both languages
     SourceDir   - dist\ZebraTray (its files are harvested into the AppFiles group)
     ProjectDir  - the repository
     LicenseRtf  - LICENSE converted to RTF for the license page
 
+  Two languages, texts in zebra.en-us.wxl and zebra.ru-ru.wxl. The package is English;
+  the Russian build of the same objects goes into it as the embedded language
+  transform "1049" (TRANSFORMS=:1049; setup.exe passes it to a Russian-speaking user).
+
   Installed for all users into Program Files: a folder users cannot write to, so no
   program of theirs can put a DLL next to zebra.exe. The UpgradeCode never changes:
   a newer version replaces the installed one.
+
+  Defaults for every user of the PC: the public properties SERVER and DOMAIN (setup.exe
+  /server and /domain) are written to HKLM\SOFTWARE\Skylevels\Zebra as DefaultServer and
+  DefaultDomain, which the program reads (appsettings.h). An upgrade or a reinstall
+  without them keeps the values found there; they go away with the program.
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
      xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
-  <Product Id="*" Name="Зебра" Language="1049" Codepage="1251" Version="$(var.Version)"
+  <!-- The code page of each language comes from its .wxl file (WixLocalization/@Codepage). -->
+  <Product Id="$(var.ProductCode)" Name="!(loc.ProductName)" Language="!(loc.Language)" Version="$(var.Version)"
            Manufacturer="Skylevels" UpgradeCode="15CAF496-D2E4-4BD5-A3E2-D74C35AC5C50">
-    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1251"
-             Description="Зебра $(var.Version): уведомления о почте Zimbra"
+    <!-- The summary (file properties in Explorer) stays in English in both languages. -->
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1252"
+             Description="Zebra $(var.Version): Zimbra mail notifications"
              Comments="https://github.com/skylevels/ZebraCC" />
 
-    <MajorUpgrade DowngradeErrorMessage="Уже установлена более новая версия Зебры." />
+    <!-- Another build of the same version is replaced too (ICE61 is switched off for that in
+         tools\build-msi.ps1): every build is a new product, and two of them must not end up
+         installed side by side. -->
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" AllowSameVersionUpgrades="yes" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="ZebraIcon" SourceFile="$(var.ProjectDir)\zebra.ico" />
     <Property Id="ARPPRODUCTICON" Value="ZebraIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/skylevels/ZebraCC" />
     <Property Id="ARPHELPLINK" Value="https://github.com/skylevels/ZebraCC/issues" />
+
+    <!-- The defaults given now, or else the ones an earlier installation wrote. -->
+    <Property Id="SERVER" Secure="yes" />
+    <Property Id="DOMAIN" Secure="yes" />
+    <Property Id="SAVEDSERVER" Secure="yes">
+      <RegistrySearch Id="SavedServer" Root="HKLM" Key="SOFTWARE\Skylevels\Zebra" Name="DefaultServer"
+                      Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="SAVEDDOMAIN" Secure="yes">
+      <RegistrySearch Id="SavedDomain" Root="HKLM" Key="SOFTWARE\Skylevels\Zebra" Name="DefaultDomain"
+                      Type="raw" Win64="yes" />
+    </Property>
+    <SetProperty Id="SERVER" Value="[SAVEDSERVER]" After="AppSearch" Sequence="both">NOT SERVER AND SAVEDSERVER</SetProperty>
+    <SetProperty Id="DOMAIN" Value="[SAVEDDOMAIN]" After="AppSearch" Sequence="both">NOT DOMAIN AND SAVEDDOMAIN</SetProperty>
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
@@ -35,7 +64,7 @@
 
     <DirectoryRef Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut" Guid="48FD8324-BD56-4392-B424-50F17E084D0C">
-        <Shortcut Id="ZebraShortcut" Name="Зебра" Description="Уведомления о почте Zimbra"
+        <Shortcut Id="ZebraShortcut" Name="!(loc.ProductName)" Description="!(loc.ShortcutDescription)"
                   Target="[INSTALLFOLDER]zebra.exe" WorkingDirectory="INSTALLFOLDER" />
         <!-- A component needs a key path; the program's own settings live elsewhere.
              HKCU, as the WiX guide does it: the validators (ICE38, ICE43, ICE57) take the
@@ -45,15 +74,31 @@
       </Component>
     </DirectoryRef>
 
-    <Feature Id="Main" Title="Зебра" Level="1">
+    <!-- Transitive: a reinstall with a value that was not given before writes it too. -->
+    <DirectoryRef Id="TARGETDIR">
+      <Component Id="DefaultServer" Guid="91E72F7B-D4F3-4924-B86A-88DE45048332" Transitive="yes" Win64="yes">
+        <Condition>SERVER</Condition>
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Skylevels\Zebra" Name="DefaultServer" Type="string"
+                       Value="[SERVER]" KeyPath="yes" />
+      </Component>
+      <Component Id="DefaultDomain" Guid="7264399A-0781-4223-BFA9-D8C258B89E04" Transitive="yes" Win64="yes">
+        <Condition>DOMAIN</Condition>
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Skylevels\Zebra" Name="DefaultDomain" Type="string"
+                       Value="[DOMAIN]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="!(loc.ProductName)" Level="1">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DefaultServer" />
+      <ComponentRef Id="DefaultDomain" />
     </Feature>
 
     <!-- The last page offers to start the program, as the user who installs it (not elevated).
          WixShellExec formats its target, so [INSTALLFOLDER] is resolved then (candle's
          warning 1077 about it is switched off in tools\build-msi.ps1). -->
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Запустить Зебру" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchZebra)" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[INSTALLFOLDER]zebra.exe" />
     <CustomAction Id="LaunchZebra" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" />

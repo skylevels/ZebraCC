@@ -1,4 +1,5 @@
 #include "soaprequest.h"
+#include "version.h"
 
 #include <QNetworkAccessManager>
 #include <QNetworkProxyFactory>
@@ -7,7 +8,7 @@
 
 namespace
 {
-const char kUserAgent[] = "ZebraTray/1.0.0";
+const char kUserAgent[] = "ZebraTray/" ZEBRA_VERSION;
 const int kTransferTimeoutMs = 30000;
 }
 

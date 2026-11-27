@@ -1,5 +1,7 @@
 #include "settingsui.h"
 #include "ui_zebra.h"
+#include "appsettings.h"
+#include "version.h"
 
 #include <QCoreApplication>
 #include <QDialogButtonBox>
@@ -7,16 +9,18 @@
 #include <QFontMetricsF>
 #include <QIcon>
 #include <QLayout>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
 #include <QTextDocument>
+#include <QTimer>
 #include <QtMath>
 
 namespace
 {
-const char kVersion[] = "1.0.0";
+const char kVersion[] = ZEBRA_VERSION;
 const int kFilterLines = 3;     // lines of patterns each filter field shows
 // What Windows adds around the window: the title bar and the thin frame of a dialog
 // that cannot be resized (about 33 px at 100 %), with a little to spare.
@@ -87,6 +91,49 @@ private:
   Ui::Zebra *m_ui;
   QDialog *m_dialog;
 };
+
+// The login field may hold just "@domain", the default domain of this PC
+// (AppSettings::loginTemplate): the user name goes in front of it. When the server is
+// filled in, the window opens with the cursor there; any way into the field puts it
+// there as well. (On Tab, and when a dialog is shown, Qt selects the whole text, and
+// the first letter typed would replace the domain.)
+class LoginField : public QObject
+{
+public:
+  LoginField(Ui::Zebra *ui, QDialog *dialog) : QObject(dialog), m_ui(ui), m_dialog(dialog) {}
+
+protected:
+  bool eventFilter(QObject *watched, QEvent *event) override
+  {
+    QLineEdit *login = m_ui->lineLgn;
+    const bool shown = watched == m_dialog && event->type() == QEvent::Show;
+    const bool entered = watched == login && event->type() == QEvent::FocusIn;
+    if ((!shown && !entered) || !justDomain(login->text()))
+      return false;
+    if (shown) {
+      if (!m_ui->lineSrv->text().trimmed().isEmpty())
+        login->setFocus(Qt::OtherFocusReason);
+    } else {
+      // After the field's own handling of the event, which may select everything.
+      QTimer::singleShot(0, login, [login] {
+        if (login->window()->focusWidget() == login && justDomain(login->text())) {
+          login->deselect();
+          login->setCursorPosition(0);
+        }
+      });
+    }
+    return false;
+  }
+
+private:
+  static bool justDomain(const QString &text)
+  {
+    return !text.trimmed().isEmpty() && !AppSettings::loginHasUserName(text);
+  }
+
+  Ui::Zebra *m_ui;
+  QDialog *m_dialog;
+};
 }
 
 void fitSettingsToScreen(Ui::Zebra *ui, QDialog *dialog, int availableHeight)
@@ -136,6 +183,9 @@ void decorateSettingsWindow(Ui::Zebra *ui, QDialog *dialog)
   if (QScreen *screen = dialog->screen())
     fitSettingsToScreen(ui, dialog, screen->availableGeometry().height());
   dialog->installEventFilter(new ScreenFit(ui, dialog));
+  LoginField *login = new LoginField(ui, dialog);
+  dialog->installEventFilter(login);
+  ui->lineLgn->installEventFilter(login);
 
   ui->textBrowser->setHtml(aboutHtml());
 }

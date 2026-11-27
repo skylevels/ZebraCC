@@ -1,8 +1,9 @@
 #ifndef APPSETTINGS_H
 #define APPSETTINGS_H
 
+#include <QString>
+
 class QSettings;
-class QString;
 
 // Decisions about the stored settings that do not depend on the windows, kept apart so
 // they can be tested against an INI file instead of the user's registry.
@@ -24,6 +25,35 @@ bool migrateSenderFilter(QSettings &store);
 // line is used as it is. A "|" at the start or the end of a line is dropped: that empty
 // alternative would match every sender.
 QString senderFilterPattern(const QString &fieldText);
+
+// Defaults for every user of the PC, set by its administrator: the installers write
+// them (setup.exe /server and /domain, the MSI properties SERVER and DOMAIN), a group
+// policy can too. They live in HKEY_LOCAL_MACHINE\SOFTWARE\Skylevels\Zebra (kMachineKey),
+// string values DefaultServer and DefaultDomain, and only fill the empty fields of the
+// settings window: what the user saves is what counts from then on.
+extern const char kMachineKey[];
+struct InstallDefaults
+{
+  QString server;   // a host name with an optional port, or empty
+  QString domain;   // a mail domain without "@", or empty
+};
+// A value that is not a server name or a domain is left out.
+InstallDefaults readInstallDefaults(QSettings &machine);
+
+// A server name as the settings field takes it: a host name with an optional port.
+// "https://" in front and "/" at the end are dropped. Empty for anything else: another
+// scheme, a path, a user name, spaces.
+QString cleanServerName(const QString &text);
+
+// A mail domain, without the "@" in front. Empty when the text is not a domain name.
+QString cleanMailDomain(const QString &text);
+
+// The login field of a user who has not set a login yet: "@domain", so that only the
+// user name is left to type in front of it. Empty without a domain.
+QString loginTemplate(const QString &domain);
+
+// True when the login has a user name: it is neither empty nor just "@domain".
+bool loginHasUserName(const QString &login);
 }
 
 #endif // APPSETTINGS_H

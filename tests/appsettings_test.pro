@@ -1,5 +1,5 @@
-# Self-test of first-run defaults, the filter migration and the filter fields
-# (appsettings.cpp).
+# Self-test of first-run defaults, the filter migration, the filter fields and the
+# server and domain set for the PC (appsettings.cpp).
 QT = core core5compat
 CONFIG += console c++17
 CONFIG -= app_bundle

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Русские тексты установщика (installer\zebra.wxs). -->
+<WixLocalization Culture="ru-ru" Codepage="1251" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="Language" Overridable="yes">1049</String>
+  <String Id="ProductName">Зебра</String>
+  <String Id="ShortcutDescription">Уведомления о почте Zimbra</String>
+  <String Id="DowngradeError">Уже установлена более новая версия Зебры.</String>
+  <String Id="LaunchZebra">Запустить Зебру</String>
+</WixLocalization>

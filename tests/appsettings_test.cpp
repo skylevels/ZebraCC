@@ -132,6 +132,72 @@ int main(int argc, char *argv[])
     CHECK(!broken.isValid());                                              // shown in red, not used
   }
 
+  // The server and the domain an administrator set for the PC.
+  {
+    using AppSettings::cleanServerName;
+    CHECK(cleanServerName("mail.example.com") == "mail.example.com");
+    CHECK(cleanServerName("  Mail.Example.COM ") == "mail.example.com");
+    CHECK(cleanServerName("https://mail.example.com/") == "mail.example.com");
+    CHECK(cleanServerName("HTTPS://mail.example.com") == "mail.example.com");
+    CHECK(cleanServerName("mail.example.com:8443") == "mail.example.com:8443");
+    CHECK(cleanServerName(QString::fromUtf8("почта.пример.рф")) == QString::fromUtf8("почта.пример.рф"));
+    CHECK(cleanServerName("").isEmpty());
+    CHECK(cleanServerName("http://mail.example.com").isEmpty());          // HTTPS only
+    CHECK(cleanServerName("ftp://mail.example.com").isEmpty());
+    CHECK(cleanServerName("mail.example.com/owa").isEmpty());
+    CHECK(cleanServerName("user@mail.example.com").isEmpty());
+    CHECK(cleanServerName("mail example.com").isEmpty());
+    CHECK(cleanServerName("mail.example.com:99999").isEmpty());
+    CHECK(cleanServerName("mail.example.com?x=1").isEmpty());
+    CHECK(cleanServerName("\"mail.example.com\" /x").isEmpty());
+
+    using AppSettings::cleanMailDomain;
+    CHECK(cleanMailDomain("example.com") == "example.com");
+    CHECK(cleanMailDomain(" @Example.COM ") == "example.com");
+    CHECK(cleanMailDomain("mail-1.example.com") == "mail-1.example.com");
+    CHECK(cleanMailDomain(QString::fromUtf8("пример.рф")) == QString::fromUtf8("пример.рф"));
+    CHECK(cleanMailDomain("localdomain") == "localdomain");
+    CHECK(cleanMailDomain("").isEmpty());
+    CHECK(cleanMailDomain("@").isEmpty());
+    CHECK(cleanMailDomain("user@example.com").isEmpty());
+    CHECK(cleanMailDomain("example..com").isEmpty());
+    CHECK(cleanMailDomain(".example.com").isEmpty());
+    CHECK(cleanMailDomain("example.com.").isEmpty());
+    CHECK(cleanMailDomain("-example.com").isEmpty());
+    CHECK(cleanMailDomain("exa mple.com").isEmpty());
+    CHECK(cleanMailDomain("example.com/x").isEmpty());
+    CHECK(cleanMailDomain("example_com").isEmpty());
+    CHECK(cleanMailDomain(QString(254, QLatin1Char('a'))).isEmpty());
+
+    CHECK(AppSettings::loginTemplate("example.com") == "@example.com");
+    CHECK(AppSettings::loginTemplate("").isEmpty());
+    CHECK(AppSettings::loginHasUserName("ivanov@example.com"));
+    CHECK(AppSettings::loginHasUserName("ivanov"));
+    CHECK(!AppSettings::loginHasUserName("@example.com"));
+    CHECK(!AppSettings::loginHasUserName("  @example.com"));
+    CHECK(!AppSettings::loginHasUserName(""));
+    CHECK(!AppSettings::loginHasUserName("   "));
+  }
+  {
+    // As the installers write them (plain strings); broken values are left out.
+    QFile::remove(file);
+    QSettings machine(file, QSettings::IniFormat);
+    CHECK(AppSettings::readInstallDefaults(machine).server.isEmpty());
+    CHECK(AppSettings::readInstallDefaults(machine).domain.isEmpty());
+    machine.setValue("DefaultServer", "https://Mail.Example.com/");
+    machine.setValue("DefaultDomain", "@example.com");
+    const AppSettings::InstallDefaults set = AppSettings::readInstallDefaults(machine);
+    CHECK(set.server == "mail.example.com");
+    CHECK(set.domain == "example.com");
+    machine.setValue("DefaultServer", "mail.example.com/owa");
+    machine.setValue("DefaultDomain", "user@example.com");
+    const AppSettings::InstallDefaults broken = AppSettings::readInstallDefaults(machine);
+    CHECK(broken.server.isEmpty());
+    CHECK(broken.domain.isEmpty());
+  }
+  // The key the installers write (installer\zebra.wxs) is the one the program reads.
+  CHECK(QString::fromLatin1(AppSettings::kMachineKey) == "HKEY_LOCAL_MACHINE\\SOFTWARE\\Skylevels\\Zebra");
+
   QFile::remove(file);
   out << (failures == 0 ? "appsettings: all checks passed" : "appsettings: FAILED") << "\n";
   return failures;

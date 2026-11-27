@@ -122,6 +122,45 @@ void checkOpen()
   mail.hide();
 }
 
+void shoot(QWidget *w, const QDir &dir, const QString &name);
+
+// The login field holding just "@domain" (the default domain of the PC): the cursor goes
+// in front of the domain when the window opens and when the field is entered with Tab.
+void checkLoginField(const QDir &dir)
+{
+  QDialog settings;
+  Ui::Zebra ui;
+  ui.setupUi(&settings);
+  decorateSettingsWindow(&ui, &settings);
+  ui.lineSrv->setText("mail.example.ru");
+  ui.lineLgn->setText("@example.ru");
+  settings.setAttribute(Qt::WA_DontShowOnScreen);
+  settings.show();
+  QApplication::processEvents();
+  const bool opened = settings.focusWidget() == ui.lineLgn && ui.lineLgn->cursorPosition() == 0
+                      && !ui.lineLgn->hasSelectedText();
+  // What Tab does to a line edit (the window is not active here, so it is sent directly).
+  auto tabInto = [&ui] {
+    ui.lineLgn->setCursorPosition(ui.lineLgn->text().size());
+    QFocusEvent tab(QEvent::FocusIn, Qt::TabFocusReason);
+    QCoreApplication::sendEvent(ui.lineLgn, &tab);
+    QApplication::processEvents();
+  };
+  tabInto();
+  const bool tabbed = ui.lineLgn->cursorPosition() == 0 && !ui.lineLgn->hasSelectedText();
+  // With a user name typed in, the field behaves as any other: Tab selects it all.
+  ui.lineLgn->setText("ivanov@example.ru");
+  tabInto();
+  const bool usual = ui.lineLgn->selectedText() == "ivanov@example.ru";
+  out << "login field with \"@example.ru\": " << (opened ? "cursor in front on opening" : "NOT IN FRONT ON OPENING")
+      << ", " << (tabbed ? "in front after Tab" : "NOT IN FRONT AFTER TAB") << "; with a user name "
+      << (usual ? "Tab selects all as usual" : "TAB DOES NOT SELECT ALL") << "\n";
+  // How a new user sees the window when the installer was given /server and /domain.
+  ui.lineLgn->setText("@example.ru");
+  shoot(&settings, dir, "settings-defaults.png");
+  settings.hide();
+}
+
 void shoot(QWidget *w, const QDir &dir, const QString &name)
 {
   w->setAttribute(Qt::WA_DontShowOnScreen);
@@ -304,6 +343,7 @@ int main(int argc, char *argv[])
   }
 
   checkOpen();
+  checkLoginField(dir);
   trayIconSheet(dir);
   out.flush();
   return 0;

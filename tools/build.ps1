@@ -58,6 +58,8 @@ try {
     Write-Host "==> qmake ($Config)" -ForegroundColor Cyan
     Invoke-Tool 'qmake.exe' @((Join-Path $Project 'zebra.pro'), '-spec', 'win32-g++', "CONFIG+=$Config", 'CONFIG-=debug_and_release')
     Write-Host '==> make' -ForegroundColor Cyan
+    # The Makefile does not know that zebra.rc includes version.h: compile it every time.
+    Get-ChildItem -LiteralPath $BuildDir -Recurse -Filter 'zebra_res.o' | Remove-Item -Force
     Invoke-Tool 'mingw32-make.exe' @("-j$([Environment]::ProcessorCount)")
 } finally {
     Pop-Location

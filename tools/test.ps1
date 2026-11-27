@@ -6,9 +6,11 @@
   Always (offline):
     soapreply_test  - the parser of Zimbra answers on canned samples
     authguard_test  - the counter of rejected sign-ins, restarts included
-    appsettings_test - first-run defaults and the move of the old filter to two lists
+    appsettings_test - first-run defaults, the move of the old filter to two lists, the
+                      server and domain set for the PC by the installers
     secret_test     - the DPAPI protection of the stored password
     browsertabs_test - which browser tab titles count as the web client
+    setup_test      - the parameters of setup.exe and the msiexec command line made of them
     i18n_test       - every message of the main window has a Russian translation
   With -Render:
     screens         - draws every window, light and dark, into build\screens\*.png
@@ -67,6 +69,19 @@ foreach ($name in @('soapreply_test', 'authguard_test', 'appsettings_test', 'sec
         Write-Host "${name}: $LASTEXITCODE check(s) failed" -ForegroundColor Red
         $worst = [Math]::Max($worst, $LASTEXITCODE)
     }
+}
+
+Write-Host "==> setup_test" -ForegroundColor Cyan
+# Plain C++ with Windows calls, no Qt: built with g++ directly.
+$setupDir = Join-Path $Project 'build\tests\setup_test'
+New-Item -ItemType Directory -Force -Path $setupDir | Out-Null
+& g++.exe -std=c++17 -O1 -Wall -Wextra -DUNICODE -D_UNICODE -o (Join-Path $setupDir 'setup_test.exe') `
+    (Join-Path $Project 'tests\setup_test.cpp') (Join-Path $Project 'installer\setup\setupargs.cpp') -luser32
+if ($LASTEXITCODE -ne 0) { throw 'build failed for setup_test' }
+& (Join-Path $setupDir 'setup_test.exe')
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "setup_test: $LASTEXITCODE check(s) failed" -ForegroundColor Red
+    $worst = [Math]::Max($worst, $LASTEXITCODE)
 }
 
 Write-Host "==> i18n_test" -ForegroundColor Cyan
