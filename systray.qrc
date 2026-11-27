@@ -1,0 +1,21 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="tray-ok.svg">icons/tray-ok.svg</file>
+        <file alias="tray-offline.svg">icons/tray-offline.svg</file>
+        <file alias="tray-error.svg">icons/tray-error.svg</file>
+        <file alias="tray-mail.svg">icons/tray-mail.svg</file>
+        <file alias="tray-reminder.svg">icons/tray-reminder.svg</file>
+    </qresource>
+    <qresource prefix="/ui">
+        <file alias="chevron-up-light.svg">ui/chevron-up-light.svg</file>
+        <file alias="chevron-down-light.svg">ui/chevron-down-light.svg</file>
+        <file alias="chevron-up-dark.svg">ui/chevron-up-dark.svg</file>
+        <file alias="chevron-down-dark.svg">ui/chevron-down-dark.svg</file>
+    </qresource>
+    <qresource prefix="/lang">
+        <file>zebra_ru_RU.qm</file>
+    </qresource>
+    <qresource prefix="/sound">
+        <file>mail.wav</file>
+    </qresource>
+</RCC>
