@@ -356,9 +356,24 @@ them to `msiexec` as the properties `SERVER` and `DOMAIN`. What was done for sec
 - wrong switches give code 1639 and leave no temporary files;
 - Windows Defender (signatures of 27.11.2026) found no threats in either file.
 
-**Not checked:** a real installation, upgrade and removal. The account I worked under has no
-administrator rights, and a trial run of msiexec was blocked by the session settings. Neither
-`setup.exe` nor the MSI is signed.
+**A bug of the first `setup.exe` build (fixed on 30.11.2026).** On a Russian Windows the
+installer did not start: msiexec exited with code 1624 before showing its window. The cause:
+Windows Installer applies the embedded Russian transform "1049" by itself, and `setup.exe`
+named it once more in `TRANSFORMS`. The second opening of the same transform fails
+(error 2203). Now `setup.exe` passes no language. When an installation fails, it shows the
+code and the error text, even if msiexec did not get to open a window of its own.
+
+**Checked** on 30.11.2026 on the user's computer, under an account without administrator
+rights:
+- a double click on `setup.exe` opens the "Установка Зебра" window in Russian; after
+  "Cancel" msiexec returns 1602, and the temporary folder is removed;
+- in quiet mode with `/server` and `/domain` the values reach msiexec (`SERVER`, `DOMAIN`),
+  Russian is chosen once, and the installation stops at error 1925: the account has no
+  administrator rights;
+- Windows Installer opens the MSI without `TRANSFORMS` in Russian by itself.
+
+**Not checked:** a real installation, upgrade and removal: they need administrator rights,
+which this account does not have. Neither `setup.exe` nor the MSI is signed.
 
 ## What is left and what is worth doing
 

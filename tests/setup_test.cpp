@@ -34,10 +34,8 @@ int main()
     CHECK(p.options.domain == L"example.com");
     CHECK(p.options.ui == Ui::Full);
     CHECK(!p.options.help && !p.options.uninstall && !p.options.noRestart);
-    CHECK(msiexecArguments(p.options, kPackage, false, L"")
+    CHECK(msiexecArguments(p.options, kPackage, false)
           == L"/i \"" + kPackage + L"\" SERVER=\"mail.example.com\" DOMAIN=\"example.com\"");
-    CHECK(msiexecArguments(p.options, kPackage, false, L":1049")
-          == L"/i \"" + kPackage + L"\" SERVER=\"mail.example.com\" DOMAIN=\"example.com\" TRANSFORMS=\":1049\"");
   }
   {
     // Other spellings: "-", "--", "=", ":", any case, a URL, "@" in front of the domain.
@@ -49,9 +47,12 @@ int main()
     CHECK(p.options.ui == Ui::Quiet);
     CHECK(p.options.noRestart);
     CHECK(p.options.logFile == L"C:\\logs\\zebra.log");
-    CHECK(msiexecArguments(p.options, kPackage, false, L":1049")
+    CHECK(msiexecArguments(p.options, kPackage, false)
           == L"/i \"" + kPackage + L"\" /qn /norestart /l*v \"C:\\logs\\zebra.log\" SERVER=\"mail.example.com\" "
-             L"DOMAIN=\"example.com\" TRANSFORMS=\":1049\"");
+             L"DOMAIN=\"example.com\"");
+    // Never a language transform of our own: Windows Installer applies the embedded one
+    // itself, and naming it again stops the installation with 1624 (seen on 30.11.2026).
+    CHECK(msiexecArguments(p.options, kPackage, false).find(L"TRANSFORMS") == std::wstring::npos);
   }
   {
     // msiexec's own spellings of a log and of the interface levels.
@@ -66,23 +67,37 @@ int main()
     CHECK(parse({L"/?"}).options.help);
     CHECK(parse({L"-h"}).options.help);
     CHECK(parse({}).error == Error::None);                            // no parameters: a plain installation
-    CHECK(msiexecArguments(parse({}).options, kPackage, false, L"") == L"/i \"" + kPackage + L"\"");
+    CHECK(msiexecArguments(parse({}).options, kPackage, false) == L"/i \"" + kPackage + L"\"");
   }
   {
-    // The same product installed already: the new values are written by a reinstall,
-    // and the language stays the one it was installed with.
+    // The same product installed already: the new values are written by a reinstall.
     const Parsed p = parse({L"/server", L"mail.example.com", L"/quiet"});
-    CHECK(msiexecArguments(p.options, kPackage, true, L":1049")
+    CHECK(msiexecArguments(p.options, kPackage, true)
           == L"/i \"" + kPackage + L"\" /qn SERVER=\"mail.example.com\" REINSTALL=ALL");
-    CHECK(msiexecArguments(parse({L"/quiet"}).options, kPackage, true, L":1049") == L"/i \"" + kPackage + L"\" /qn");
+    CHECK(msiexecArguments(parse({L"/quiet"}).options, kPackage, true) == L"/i \"" + kPackage + L"\" /qn");
   }
   {
     // Removal.
     const Parsed p = parse({L"/uninstall", L"/quiet", L"/log=C:\\u.log"});
     CHECK(p.error == Error::None);
-    CHECK(msiexecArguments(p.options, kPackage, true, L":1049")
-          == L"/x \"" + kPackage + L"\" /qn /l*v \"C:\\u.log\"");
+    CHECK(msiexecArguments(p.options, kPackage, true) == L"/x \"" + kPackage + L"\" /qn /l*v \"C:\\u.log\"");
     CHECK(parse({L"/x"}).options.uninstall);
+  }
+  {
+    // What counts as a failed installation, told in a window unless /quiet.
+    CHECK(!isFailure(0));
+    CHECK(!isFailure(1602));     // cancelled by the user
+    CHECK(!isFailure(3010));     // done, a restart is needed
+    CHECK(!isFailure(1641));     // done, the restart has been started
+    CHECK(isFailure(1603));
+    CHECK(isFailure(1618));      // another installation is running
+    CHECK(isFailure(1624));      // the transform error of 30.11.2026
+    CHECK(isFailure(1625));      // forbidden by a policy
+    const std::wstring ru = failureText(1624, L"Error applying transforms.", true);
+    CHECK(ru.find(L"1624") != std::wstring::npos && ru.find(L"Error applying transforms.") != std::wstring::npos);
+    CHECK(ru.find(L"/log") != std::wstring::npos);
+    const std::wstring en = failureText(1603, L"", false);
+    CHECK(en.find(L"1603") != std::wstring::npos && en.find(L"administrator") != std::wstring::npos);
   }
   {
     // Mistakes: nothing is run, and the mistake is named.

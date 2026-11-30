@@ -188,8 +188,7 @@ Parsed parseArguments(const std::vector<std::wstring> &args)
   return parsed;
 }
 
-std::wstring msiexecArguments(const Options &options, const std::wstring &package, bool installed,
-                              const std::wstring &transform)
+std::wstring msiexecArguments(const Options &options, const std::wstring &package, bool installed)
 {
   // The values have been checked: no quotes or spaces in them.
   std::wstring args = (options.uninstall ? L"/x \"" : L"/i \"") + package + L"\"";
@@ -209,10 +208,26 @@ std::wstring msiexecArguments(const Options &options, const std::wstring &packag
     args += L" DOMAIN=\"" + options.domain + L"\"";
   if (installed && (!options.server.empty() || !options.domain.empty()))
     args += L" REINSTALL=ALL";
-  // The language is chosen when the product is installed; later runs keep it.
-  if (!installed && !transform.empty())
-    args += L" TRANSFORMS=\"" + transform + L"\"";
   return args;
+}
+
+bool isFailure(long msiexecCode)
+{
+  return msiexecCode != ERROR_SUCCESS && msiexecCode != ERROR_INSTALL_USEREXIT
+         && msiexecCode != ERROR_SUCCESS_REBOOT_REQUIRED && msiexecCode != ERROR_SUCCESS_REBOOT_INITIATED;
+}
+
+std::wstring failureText(long msiexecCode, const std::wstring &systemText, bool russian)
+{
+  const std::wstring code = std::to_wstring(msiexecCode);
+  std::wstring text = format(russian ? L"Установка не выполнена, код %1." : L"The installation failed, code %1.", code);
+  if (!systemText.empty())
+    text += L"\n" + systemText;
+  text += russian ? L"\n\nДля установки нужны права администратора компьютера. Чтобы узнать подробности, "
+                    L"запустите установщик ещё раз с ключом /log <файл> и посмотрите журнал."
+                  : L"\n\nThe installation needs administrator rights on this computer. For details, run "
+                    L"the installer again with /log <file> and look at the log.";
+  return text;
 }
 
 std::wstring errorText(const Parsed &parsed, bool russian)

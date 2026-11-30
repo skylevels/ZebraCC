@@ -11,8 +11,10 @@
   One package, two languages: it is linked in English and in Russian from the same
   objects (same ProductCode), torch turns the difference into a language transform, and
   the transform goes into the English package as the substorage "1049", listed in the
-  package's languages. TRANSFORMS=:1049 then gives the Russian interface; setup.exe
-  (tools\build-setup.ps1) passes it to Russian-speaking users.
+  package's languages. On a Russian system Windows Installer applies it by itself
+  ("Looking for storage transform: 1049" in its log). It must not be named again in
+  TRANSFORMS: the second opening of the same substorage fails (error 2203) and the
+  installation stops with 1624.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-msi.ps1
@@ -90,8 +92,8 @@ foreach ($culture in 'en-us', 'ru-ru') {
 Write-Host "==> Russian as a language transform" -ForegroundColor Cyan
 $mst = Join-Path $Out '1049.mst'
 # "language": the transform checks only the ProductCode and ignores rows and code pages
-# that are already as it wants them, so it can be applied twice without harm (Windows may
-# pick it by itself on a Russian system, and setup.exe may pass it as well).
+# that are already as it wants them. That does not make a second application possible:
+# the same substorage cannot be opened twice (see the description at the top).
 Invoke-Wix 'torch.exe' @('-nologo', '-t', 'language', $linked['en-us'], $linked['ru-ru'], '-out', $mst)
 
 $final = Join-Path $Out "ZebraTray-$Version-x64.msi"

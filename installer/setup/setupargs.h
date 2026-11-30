@@ -46,12 +46,19 @@ std::wstring cleanDomain(const std::wstring &text);
 // options must be a full path by now. installed: this very product (same version) is
 // installed already: new defaults are then written by a reinstall, which is how
 // Windows Installer applies new property values to an installed product.
-// transform: an embedded language transform such as L":1049", or empty.
-std::wstring msiexecArguments(const Options &options, const std::wstring &package, bool installed,
-                              const std::wstring &transform);
+// No TRANSFORMS: Windows Installer itself applies the embedded language transform that
+// matches the system (the package lists its languages), and naming the same transform
+// once more makes it fail with 1624 before any window appears.
+std::wstring msiexecArguments(const Options &options, const std::wstring &package, bool installed);
+
+// msiexec's exit codes that are not a failure: done, done but a restart is needed or
+// started, cancelled by the user.
+bool isFailure(long msiexecCode);
 
 std::wstring errorText(const Parsed &parsed, bool russian);
 std::wstring helpText(const std::wstring &program, bool russian);
+// The message about a failed installation; systemText: Windows' own text for the code.
+std::wstring failureText(long msiexecCode, const std::wstring &systemText, bool russian);
 }
 
 #endif // SETUPARGS_H

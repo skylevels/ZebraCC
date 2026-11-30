@@ -9,7 +9,8 @@
 
   Two languages, texts in zebra.en-us.wxl and zebra.ru-ru.wxl. The package is English;
   the Russian build of the same objects goes into it as the embedded language
-  transform "1049" (TRANSFORMS=:1049; setup.exe passes it to a Russian-speaking user).
+  transform "1049", which Windows Installer applies by itself on a Russian system.
+  Naming it once more (TRANSFORMS=:1049) makes the installation fail with 1624.
 
   Installed for all users into Program Files: a folder users cannot write to, so no
   program of theirs can put a DLL next to zebra.exe. The UpgradeCode never changes:

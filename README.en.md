@@ -62,9 +62,9 @@ msiexec, add `REINSTALL=ALL`.
 
 ### Installer language
 
-The installer speaks Russian and English. setup.exe picks the language the way Zebra itself
-does: from the regional settings of Windows. The MSI on its own is English; `TRANSFORMS=:1049`
-switches it to Russian. On a Russian Windows, Windows Installer may pick Russian by itself.
+The installer speaks Russian and English. Windows Installer itself picks the language from
+the language settings of the system, the same way for setup.exe and the MSI: Russian windows
+on a Russian Windows, English ones elsewhere. There is no need to give `TRANSFORMS`.
 
 Version 1.0.1
 -------------
