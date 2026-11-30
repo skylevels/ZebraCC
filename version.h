@@ -7,7 +7,7 @@
 // macros only.
 #define ZEBRA_VERSION_MAJOR 1
 #define ZEBRA_VERSION_MINOR 0
-#define ZEBRA_VERSION_PATCH 1
-#define ZEBRA_VERSION "1.0.1"
+#define ZEBRA_VERSION_PATCH 2
+#define ZEBRA_VERSION "1.0.2"
 
 #endif // VERSION_H

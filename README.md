@@ -11,8 +11,8 @@
 
 Установщики лежат в разделе [Releases](https://github.com/skylevels/ZebraCC/releases):
 
-- `ZebraTray-1.0.1-x64-setup.exe` — установщик с простыми ключами;
-- `ZebraTray-1.0.1-x64.msi` — пакет установщика Windows для групповых политик и систем развёртывания.
+- `ZebraTray-1.0.2-x64-setup.exe` — установщик с простыми ключами;
+- `ZebraTray-1.0.2-x64.msi` — пакет установщика Windows для групповых политик и систем развёртывания.
 
 Внутри одна и та же программа. Оба ставят её для всех пользователей в `C:\Program Files\ZebraTray`
 (нужны права администратора), добавляют ярлык в меню «Пуск» и обновляют прежнюю версию,
@@ -28,7 +28,7 @@
 с курсором перед ним: остаётся вписать имя пользователя и пароль.
 
 ```
-ZebraTray-1.0.1-x64-setup.exe /server mail.example.com /domain example.com
+ZebraTray-1.0.2-x64-setup.exe /server mail.example.com /domain example.com
 ```
 
 | Ключ | Что делает |
@@ -49,7 +49,7 @@ ZebraTray-1.0.1-x64-setup.exe /server mail.example.com /domain example.com
 У MSI те же значения задаются свойствами `SERVER` и `DOMAIN`:
 
 ```
-msiexec /i ZebraTray-1.0.1-x64.msi SERVER=mail.example.com DOMAIN=example.com /qn
+msiexec /i ZebraTray-1.0.2-x64.msi SERVER=mail.example.com DOMAIN=example.com /qn
 ```
 
 Значения записываются в `HKEY_LOCAL_MACHINE\SOFTWARE\Skylevels\Zebra` (строковые параметры
@@ -64,6 +64,14 @@ msiexec /i ZebraTray-1.0.1-x64.msi SERVER=mail.example.com DOMAIN=example.com /q
 Установщик говорит по-русски и по-английски. Язык выбирает сам установщик Windows
 по языковым настройкам системы, одинаково для setup.exe и MSI: на русской Windows
 окна русские, на остальных — английские. Параметр `TRANSFORMS` указывать не нужно.
+
+Версия 1.0.2
+------------
+
+- Исправлен `setup.exe`: в 1.0.1 он не запускался на русской Windows (ошибка 1624, язык
+  установщика передавался дважды). Пакет MSI 1.0.1 этой ошибки не имел.
+- Если установка не удалась, `setup.exe` показывает код и текст ошибки, а не закрывается молча.
+- Сама программа не изменилась, кроме номера версии.
 
 Версия 1.0.1
 ------------

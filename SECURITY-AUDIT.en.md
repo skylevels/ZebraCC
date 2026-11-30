@@ -4,7 +4,7 @@
 
 Date: 27.11.2026. The subject was the original Zebra 1.0.1 (commit `f3a82a9` in `deepbadger/Zebra`).
 References such as `zebra.cpp:1073` point to lines of that very commit.
-The "Status" column describes the code after the fixes (fork version 1.0.1, Qt 6.12.1).
+The "Status" column describes the code after the fixes (fork version 1.0.2, Qt 6.12.1).
 
 ## In short
 
@@ -356,7 +356,7 @@ them to `msiexec` as the properties `SERVER` and `DOMAIN`. What was done for sec
 - wrong switches give code 1639 and leave no temporary files;
 - Windows Defender (signatures of 27.11.2026) found no threats in either file.
 
-**A bug of the first `setup.exe` build (fixed on 30.11.2026).** On a Russian Windows the
+**A bug of `setup.exe` 1.0.1 (fixed in 1.0.2, 30.11.2026).** On a Russian Windows the
 installer did not start: msiexec exited with code 1624 before showing its window. The cause:
 Windows Installer applies the embedded Russian transform "1049" by itself, and `setup.exe`
 named it once more in `TRANSFORMS`. The second opening of the same transform fails
@@ -370,10 +370,19 @@ rights:
 - in quiet mode with `/server` and `/domain` the values reach msiexec (`SERVER`, `DOMAIN`),
   Russian is chosen once, and the installation stops at error 1925: the account has no
   administrator rights;
-- Windows Installer opens the MSI without `TRANSFORMS` in Russian by itself.
+- Windows Installer opens the MSI without `TRANSFORMS` in Russian by itself;
+- installing 1.0.2 with `setup.exe` and no switches. After "Install", Windows Installer asked
+  for administrator credentials (UAC), and the user entered them. The program went to
+  `C:\Program Files\ZebraTray` (19 files), and a "Зебра" Start menu shortcut and a "Зебра 1.0.2"
+  entry in "Programs and Features" appeared. Zebra started from the last page as the user, not
+  as the administrator, and set its autorun to the installed copy. No server or domain was
+  given, and the key `HKLM\SOFTWARE\Skylevels\Zebra` was not created. The user confirmed that
+  it started and everything is fine.
 
-**Not checked:** a real installation, upgrade and removal: they need administrator rights,
-which this account does not have. Neither `setup.exe` nor the MSI is signed.
+**Not checked:** an upgrade from an earlier version (Zebra had not been installed on this
+computer before), removal, an installation with `/server` and `/domain` (the values written to
+the registry), and a quiet installation run as administrator. Neither `setup.exe` nor the MSI
+is signed.
 
 ## What is left and what is worth doing
 

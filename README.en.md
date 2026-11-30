@@ -11,8 +11,8 @@ Installation
 
 The installers are in [Releases](https://github.com/skylevels/ZebraCC/releases):
 
-- `ZebraTray-1.0.1-x64-setup.exe`: an installer with simple command-line switches;
-- `ZebraTray-1.0.1-x64.msi`: a Windows Installer package for group policies and deployment tools.
+- `ZebraTray-1.0.2-x64-setup.exe`: an installer with simple command-line switches;
+- `ZebraTray-1.0.2-x64.msi`: a Windows Installer package for group policies and deployment tools.
 
 Both contain the same program. Both install it for all users into `C:\Program Files\ZebraTray`
 (administrator rights are needed), add a Start menu shortcut, and upgrade an earlier version
@@ -28,7 +28,7 @@ time. A new user then finds the server already filled in, and the login field ho
 with the cursor in front of it: only the user name and the password are left to type.
 
 ```
-ZebraTray-1.0.1-x64-setup.exe /server mail.example.com /domain example.com
+ZebraTray-1.0.2-x64-setup.exe /server mail.example.com /domain example.com
 ```
 
 | Switch | What it does |
@@ -50,7 +50,7 @@ Otherwise it returns the exit code of msiexec: 0 is done, 3010 means a restart i
 For the MSI, the same values are the properties `SERVER` and `DOMAIN`:
 
 ```
-msiexec /i ZebraTray-1.0.1-x64.msi SERVER=mail.example.com DOMAIN=example.com /qn
+msiexec /i ZebraTray-1.0.2-x64.msi SERVER=mail.example.com DOMAIN=example.com /qn
 ```
 
 The values go to `HKEY_LOCAL_MACHINE\SOFTWARE\Skylevels\Zebra` (string values `DefaultServer`
@@ -65,6 +65,15 @@ msiexec, add `REINSTALL=ALL`.
 The installer speaks Russian and English. Windows Installer itself picks the language from
 the language settings of the system, the same way for setup.exe and the MSI: Russian windows
 on a Russian Windows, English ones elsewhere. There is no need to give `TRANSFORMS`.
+
+Version 1.0.2
+-------------
+
+- Fixed `setup.exe`: in 1.0.1 it did not start on a Russian Windows (error 1624, the installer
+  language was passed twice). The MSI package of 1.0.1 did not have this bug.
+- When an installation fails, `setup.exe` shows the error code and text instead of closing
+  silently.
+- The program itself is unchanged, except for the version number.
 
 Version 1.0.1
 -------------
